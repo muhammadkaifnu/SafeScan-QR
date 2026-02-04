@@ -56,3 +56,5 @@ backend/.venv/
 *$py.class
 backend/training/data/
 backend/training/model_save/
+config.bat
+node_modules

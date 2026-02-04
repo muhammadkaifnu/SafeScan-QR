@@ -1,353 +1,675 @@
-# 🛡️ SafeScan QR - Professional QR Code Security Scanner
+# 🛡️ SafeScan QR - AI-Powered QR Code Security Scanner
 
-<div align="center">
-
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
-![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-
-**Your Personal QR Code Security Guardian**
-
-[Features](#-features) • [Screenshots](#-screenshots) • [Installation](#-installation) • [Usage](#-usage) • [Tech Stack](#-tech-stack)
-
-</div>
+A Flutter mobile application that uses AI to detect malicious QR codes and protect users from phishing, malware, and other security threats.
 
 ---
 
-## 📱 About
+## 📋 Table of Contents
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Project Flow](#project-flow)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Security Analysis](#security-analysis)
+- [Project Structure](#project-structure)
 
-**SafeScan QR** is a professional-grade cybersecurity application that protects users from malicious QR codes, phishing attacks, and malware. Built with Flutter, it provides real-time threat detection, risk scoring, and comprehensive security analysis.
+---
 
-### 🎯 Problem It Solves
+## 🎯 Overview
 
-QR codes are everywhere, but they can be dangerous:
-- **Phishing Attacks** - Fake login pages
-- **Malware Distribution** - Malicious APK files
-- **URL Shortener Abuse** - Hidden dangerous links
-- **Data Theft** - Suspicious parameter injection
+SafeScan QR is a comprehensive security solution that scans QR codes and analyzes their content using:
+- **AI/ML Model**: Hugging Face Transformers for malicious URL detection
+- **Rule-Based Analysis**: 18+ security checks including phishing, typosquatting, and suspicious patterns
+- **Firebase Integration**: User authentication and scan history
+- **Multi-language Support**: English and Urdu
+- **Child Mode**: Simplified interface for younger users
 
-SafeScan QR detects all these threats **before** you open the link!
+---
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     SAFESCAN QR APP                         │
+│                    (Flutter Mobile)                         │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ Scan QR Code
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    QR CODE SCANNER                          │
+│                  (mobile_scanner)                           │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ Extract URL/Content
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  SECURITY SERVICE                           │
+│              (lib/services/security_service.dart)           │
+│                                                             │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │  RULE-BASED ANALYSIS (18 Checks)                    │  │
+│  │  • URL Shortener Detection                          │  │
+│  │  • Executable File Detection (.apk, .exe)           │  │
+│  │  • Suspicious Parameters (password, token)          │  │
+│  │  • IP Address Check                                 │  │
+│  │  • High Entropy Domain                              │  │
+│  │  • HTTPS Validation                                 │  │
+│  │  • Phishing Keywords                                │  │
+│  │  • Typosquatting Detection                          │  │
+│  │  • Port Analysis                                    │  │
+│  │  • Subdomain Count                                  │  │
+│  │  • Redirect Detection                               │  │
+│  │  • Content Type Detection (WiFi, Email, Payment)    │  │
+│  └─────────────────────────────────────────────────────┘  │
+│                            │                                │
+│                            │ Send URL for AI Analysis       │
+│                            ▼                                │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │         HTTP REQUEST TO BACKEND                     │  │
+│  │         POST http://YOUR_IP:5001/scan               │  │
+│  └─────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ JSON: {"url": "..."}
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                   BACKEND SERVER                            │
+│                  (Python Flask)                             │
+│                  backend/app.py                             │
+│                                                             │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │     AI MODEL (Hugging Face Transformers)            │  │
+│  │     Model: kmack/malicious-url-detection            │  │
+│  │                                                      │  │
+│  │     • Text Classification Pipeline                  │  │
+│  │     • Trained on malicious URL dataset              │  │
+│  │     • Returns: benign/malicious + confidence        │  │
+│  └─────────────────────────────────────────────────────┘  │
+│                            │                                │
+│                            │ AI Prediction                  │
+│                            ▼                                │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │         JSON RESPONSE                               │  │
+│  │  {                                                  │  │
+│  │    "status": "Safe/DANGER",                        │  │
+│  │    "is_safe": true/false,                          │  │
+│  │    "confidence": 95.5,                             │  │
+│  │    "label": "benign/malicious",                    │  │
+│  │    "scan_time_ms": 45.2                            │  │
+│  │  }                                                  │  │
+│  └─────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ Return AI Result
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│              SECURITY SERVICE (Continued)                   │
+│                                                             │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │     COMBINE RESULTS                                 │  │
+│  │     • Rule-based score (0-100)                      │  │
+│  │     • AI prediction + confidence                    │  │
+│  │     • Final risk assessment                         │  │
+│  └─────────────────────────────────────────────────────┘  │
+│                            │                                │
+│                            ▼                                │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │     SCAN RESULT                                     │  │
+│  │     • Status: Safe/Suspicious/Dangerous             │  │
+│  │     • Risk Score: 0-100                             │  │
+│  │     • Risk Factors: List of detected threats        │  │
+│  │     • Metadata: AI confidence, content type, etc.   │  │
+│  └─────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ Display Result
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  RESULT SCREEN                              │
+│                                                             │
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │  🟢 SAFE (0-39)                                     │  │
+│  │  🟡 SUSPICIOUS (40-69)                              │  │
+│  │  🔴 DANGEROUS (70-100)                              │  │
+│  │                                                      │  │
+│  │  • Show risk factors                                │  │
+│  │  • Display AI confidence                            │  │
+│  │  • Action buttons (Open URL, Report, Share)         │  │
+│  └─────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ Save to History
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                  FIREBASE FIRESTORE                         │
+│                                                             │
+│  • User authentication (Firebase Auth)                      │
+│  • Scan history storage                                     │
+│  • User preferences                                         │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🔄 Project Flow
+
+### 1️⃣ User Authentication Flow
+```
+Start App
+    │
+    ▼
+Check Onboarding
+    │
+    ├─── Not Complete ──→ Onboarding Screen ──→ Mark Complete
+    │                                               │
+    ▼                                               ▼
+Check Firebase Auth
+    │
+    ├─── Not Logged In ──→ Login/Signup Screen ──→ Firebase Auth
+    │                                                   │
+    ▼                                                   ▼
+Dashboard Screen ←──────────────────────────────────────┘
+```
+
+### 2️⃣ QR Code Scanning Flow
+```
+Dashboard
+    │
+    ▼
+Tap "Scan QR"
+    │
+    ▼
+Camera Permission
+    │
+    ├─── Denied ──→ Show Permission Dialog
+    │
+    ▼
+Open Camera Scanner
+    │
+    ▼
+Detect QR Code
+    │
+    ▼
+Extract Content
+    │
+    ├─── URL ──────────┐
+    ├─── WiFi ─────────┤
+    ├─── Email ────────┤
+    ├─── Phone ────────┤
+    ├─── Payment ──────┤
+    └─── Text ─────────┤
+                       │
+                       ▼
+              Security Analysis
+                       │
+                       ▼
+              Show Result Screen
+                       │
+                       ├─── Safe ──→ Green UI
+                       ├─── Suspicious ──→ Yellow UI
+                       └─── Dangerous ──→ Red UI
+                       │
+                       ▼
+              Save to History (Firebase)
+```
+
+### 3️⃣ Security Analysis Flow
+```
+Receive URL/Content
+    │
+    ▼
+Detect Content Type
+    │
+    ├─── Non-URL (WiFi, Email, etc.) ──→ Basic Safety Check ──→ Return Result
+    │
+    ▼
+URL Validation
+    │
+    ├─── Invalid ──→ Return Dangerous
+    │
+    ▼
+Rule-Based Analysis (Parallel)
+    │
+    ├─── Check 1: URL Shortener ──→ +25 risk
+    ├─── Check 2: Executable File ──→ +40 risk
+    ├─── Check 3: Suspicious Params ──→ +20 risk
+    ├─── Check 4: IP Address ──→ +30 risk
+    ├─── Check 5: High Entropy ──→ +15 risk
+    ├─── Check 6: No HTTPS ──→ +20 risk
+    ├─── Check 7: Phishing Keywords ──→ +25 risk
+    ├─── Check 8: Typosquatting ──→ +35 risk
+    ├─── Check 9: Long Domain ──→ +10 risk
+    ├─── Check 10: Non-standard Port ──→ +15 risk
+    ├─── Check 11: Too Many Subdomains ──→ +10 risk
+    └─── Check 12: Redirects ──→ +10 risk
+    │
+    ▼
+Calculate Rule-Based Score (0-100)
+    │
+    ▼
+Send to AI Backend (HTTP POST)
+    │
+    ├─── Network Error ──→ Continue with rule-based only
+    │
+    ▼
+AI Model Prediction
+    │
+    ├─── Malicious (>70% confidence) ──→ Force Dangerous
+    ├─── Suspicious (40-70% confidence) ──→ Escalate Status
+    └─── Safe (>80% confidence) ──→ Add AI confirmation
+    │
+    ▼
+Combine Scores
+    │
+    ├─── Final Score ≥ 70 ──→ DANGEROUS
+    ├─── Final Score ≥ 40 ──→ SUSPICIOUS
+    └─── Final Score < 40 ──→ SAFE
+    │
+    ▼
+Return ScanResult
+    │
+    ├─── Status (Safe/Suspicious/Dangerous)
+    ├─── Risk Score (0-100)
+    ├─── Risk Factors (List of threats)
+    └─── Metadata (AI confidence, content type, etc.)
+```
+
+### 4️⃣ Backend AI Processing Flow
+```
+Flask Server Running (Port 5001)
+    │
+    ▼
+Receive POST /scan
+    │
+    ▼
+Extract URL from JSON
+    │
+    ├─── No URL ──→ Return 400 Error
+    │
+    ▼
+Load AI Model (Hugging Face Transformers)
+    │
+    ├─── Model: kmack/malicious-url-detection
+    │
+    ▼
+Run Text Classification
+    │
+    ├─── Input: URL string
+    ├─── Process: Tokenization → Model Inference
+    └─── Output: Label + Confidence Score
+    │
+    ▼
+Parse Result
+    │
+    ├─── Label: "benign" or "malicious"
+    └─── Score: 0.0 to 1.0 (confidence)
+    │
+    ▼
+Format Response
+    │
+    ├─── is_safe: boolean
+    ├─── confidence: percentage (0-100)
+    ├─── status: "Safe" or "DANGER"
+    ├─── label: original model label
+    └─── scan_time_ms: processing time
+    │
+    ▼
+Return JSON Response (200 OK)
+```
 
 ---
 
 ## ✨ Features
 
-### 🔍 **Advanced Security Analysis**
+### 🔐 Security Features
+- **AI-Powered Detection**: Uses Hugging Face Transformers for malicious URL detection
+- **18+ Rule-Based Checks**: Comprehensive security analysis
+- **Real-time Scanning**: Instant QR code detection and analysis
+- **Multi-Content Support**: URLs, WiFi, Email, Phone, Payment, Text
+- **Offline Capability**: Rule-based analysis works without internet
 
-- ✅ **URL Shortener Detection** - Identifies 17+ shorteners (bit.ly, tinyurl, etc.)
-- ✅ **Malicious File Detection** - Warns about APK, EXE, MSI, DMG files
-- ✅ **Suspicious Parameter Scanning** - Finds password, email, token parameters
-- ✅ **Phishing Keyword Detection** - 40+ banking/payment keywords
-- ✅ **Typosquatting Detection** - Catches fake domains (paypa1, g00gle)
-- ✅ **IP Address Detection** - Flags raw IP addresses
-- ✅ **HTTPS Verification** - Ensures secure connections
-- ✅ **Redirect Detection** - Tracks URL redirects
-- ✅ **AI Model Detection** - Machine learning-powered malicious URL detection
+### 👤 User Features
+- **Firebase Authentication**: Secure login/signup
+- **Scan History**: Track all scanned QR codes
+- **Child Mode**: Simplified interface for kids
+- **Dark Mode**: Eye-friendly theme
+- **Multi-language**: English and Urdu support
+- **Educational Content**: Learn about QR security
 
-### 📊 **Risk Scoring System**
-
-- **0-100 Scale** - Precise risk calculation
-- **Color-Coded** - Green (Safe), Yellow (Low), Orange (Medium), Red (High)
-- **Circular Visualization** - Beautiful risk score display
-- **Detailed Analysis** - Lists all risk factors found
-
-### 📱 **Content Type Detection**
-
-Automatically identifies:
-- 🌐 URLs - Web links
-- 📶 WiFi - Network credentials
-- 📧 Email - mailto: links
-- 📞 Phone - tel: numbers
-- 💳 Payment - UPI/payment links
-- 👤 Contact - vCard format
-- 📍 Location - Geo coordinates
-- 📝 Text - Plain text
-
-### 🌙 **Dark Mode**
-
-- Beautiful dark theme
-- Eye-friendly colors
-- Automatic switching
-- Persistent preference
-
-### 🌍 **Multi-Language Support**
-
-- 🇬🇧 **English** - Full support
-- 🇵🇰 **اردو (Urdu)** - Complete translation
-- RTL text support
-- 100+ translated strings
-
-### 👶 **Child Mode**
-
-- Simplified interface
-- Big, clear warnings
-- No technical jargon
-- Perfect for schools
-
-### 📜 **History & Statistics**
-
-- Stores up to 100 scans
-- Real-time statistics
-- Filter by risk level
-- Export/Clear options
-
-### 🚩 **Report Feature**
-
-- Report dangerous QR codes
-- Add custom reasons
-- Local database
-- Community awareness
-
-### ✈️ **Offline Mode**
-
-- Works without internet
-- All basic checks offline
-- Privacy-focused
-- Fast analysis
-
-### 🔒 **Safe Browser with Advanced Tracking**
-
-- **Sandboxed Environment** - Blocks external apps and malicious redirects
-- **Comprehensive History** - Tracks every website visited with precise timestamps
-- **Form Data Capture** - Monitors and logs all form input fields for security analysis
-- **Password Detection** - Identifies and tracks password entry fields (masked for security)
-- **Session Analytics** - detailed breakdown of time spent on each page
-- **Cache Control** - Easy options to clear cache and browsing data
-
----
-
-## 🎨 Screenshots
-
-### Light Mode
-- Onboarding with animations
-- Login/Signup with glassmorphism
-- Dashboard with statistics
-- Scanner with flash toggle
-- Results with risk score
-
-### Dark Mode
-- Beautiful dark theme
-- High contrast
-- Eye-friendly
-- Modern design
-
----
-
-## 🚀 Installation
-
-### Prerequisites
-
-- Flutter SDK 3.0+
-- Android Studio / VS Code
-- Android device or emulator
-
-### Steps
-
-1. **Clone the repository**
-```bash
-git clone https://github.com/yourusername/safescan-qr.git
-cd safescan-qr
-```
-
-2. **Install dependencies**
-```bash
-flutter pub get
-```
-
-3. **(Optional) Set up AI Model Server**
-```bash
-cd backend
-pip install flask flask-cors transformers torch
-python app.py
-```
-See [AI_MODEL_SETUP.md](AI_MODEL_SETUP.md) for detailed instructions.
-
-4. **Run the app**
-```bash
-flutter run
-```
-
----
-
-## 📖 Usage
-
-### 1. **Scan a QR Code**
-- Open app → Tap "Scan QR"
-- Point camera at QR code
-- Wait for analysis
-- View risk score and details
-
-### 2. **Upload from Gallery**
-- Tap "Upload Image"
-- Select QR code image
-- Automatic analysis
-- View results
-
-### 3. **Check URL Manually**
-- Go to "Check URL" tab
-- Enter any URL
-- Tap "Analyze"
-- See security report
-
-### 4. **View History**
-- Settings → Scan History
-- See all previous scans
-- Filter by risk level
-- Clear if needed
-
-### 5. **Change Settings**
-- Toggle Dark Mode
-- Select Language (English/Urdu)
-- Enable Child Mode
-- Customize preferences
+### 📊 Analysis Features
+- **Risk Scoring**: 0-100 scale with color-coded results
+- **Detailed Reports**: List all detected threats
+- **AI Confidence**: Show model prediction confidence
+- **Metadata**: Content type, redirects, scan time
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Framework & Language
-- **Flutter** - Cross-platform UI framework
-- **Dart** - Programming language
+### Frontend (Flutter)
+- **Framework**: Flutter 3.0+
+- **Language**: Dart
+- **State Management**: Provider
+- **QR Scanner**: mobile_scanner
+- **HTTP Client**: http package
+- **UI**: Material Design 3, Google Fonts
+- **Storage**: SharedPreferences
+- **Authentication**: Firebase Auth
+- **Database**: Cloud Firestore
 
-### Packages
-- `mobile_scanner` - QR code scanning
-- `image_picker` - Gallery image selection
-- `webview_flutter` - Safe browser
-- `http` - Network requests
-- `provider` - State management
-- `shared_preferences` - Local storage
-- `google_fonts` - Typography
+### Backend (Python)
+- **Framework**: Flask
+- **AI/ML**: Hugging Face Transformers
+- **Model**: kmack/malicious-url-detection
+- **CORS**: flask-cors
+- **Port**: 5001
 
-### Architecture
-- **Provider Pattern** - State management
-- **Service Layer** - Business logic
-- **Repository Pattern** - Data access
-- **Clean Architecture** - Separation of concerns
-
----
-
-## 📊 Security Checks
-
-| Check | Description | Risk Points |
-|-------|-------------|-------------|
-| URL Shortener | Detects shortened URLs | +25 |
-| Malicious File | APK, EXE, etc. | +40 |
-| Suspicious Params | password, token, etc. | +20 |
-| IP Address | Raw IP instead of domain | +30 |
-| No HTTPS | Insecure connection | +20 |
-| Phishing Keywords | Banking terms | +25 |
-| Typosquatting | Fake domains | +35 |
-| Long Domain | Extremely long names | +10 |
-| Non-standard Port | Unusual ports | +15 |
-| AI Model | ML-powered detection | +40 |
-
-**Total Risk Score:** Sum of all points (0-100)
+### Firebase Services
+- **Authentication**: Email/Password
+- **Database**: Cloud Firestore
+- **Hosting**: Firebase Hosting (optional)
 
 ---
 
-## 🎯 Use Cases
+## 📦 Installation
 
-### 🏫 **Education**
-- School cybersecurity training
-- Digital literacy programs
-- Student awareness campaigns
+### Prerequisites
+- Flutter SDK (3.0+)
+- Python 3.8+
+- Firebase Account
+- Mac/Linux/Windows
 
-### 👨‍👩‍👧 **Family**
-- Protect children from scams
-- Teach safe QR usage
-- Parental control
+### Step 1: Clone Repository
+```bash
+git clone <repository-url>
+cd SafeScan-QR
+```
 
-### 💼 **Business**
-- Employee security training
-- Verify payment QR codes
-- Prevent phishing attacks
+### Step 2: Install Flutter Dependencies
+```bash
+flutter pub get
+```
 
-### 🏛️ **Public Awareness**
-- Community safety programs
-- Government initiatives
-- NGO campaigns
+### Step 3: Install Python Dependencies
+```bash
+cd backend
+pip3 install flask flask-cors transformers torch
+cd ..
+```
 
----
+### Step 4: Configure Firebase
+1. Create a Firebase project at https://console.firebase.google.com
+2. Enable Authentication (Email/Password)
+3. Enable Cloud Firestore
+4. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS)
+5. Place them in respective platform folders
 
-## 🌟 Highlights
-
-### **Why SafeScan QR is Special:**
-
-1. **Comprehensive** - 15+ security checks
-2. **Accurate** - Precise 0-100 risk scoring
-3. **Fast** - Instant offline analysis
-4. **Beautiful** - Premium UI/UX design
-5. **Accessible** - Multi-language, dark mode
-6. **Educational** - Child mode for learning
-7. **Private** - No data collection
-8. **Professional** - Portfolio-quality code
-
----
-
-## 📈 Statistics
-
-- **15+** Security checks
-- **100** Risk score scale
-- **9** Content types detected
-- **17+** URL shorteners identified
-- **40+** Phishing keywords
-- **100** Scan history capacity
-- **2** Languages supported
-- **3** UI modes (Normal, Dark, Child)
+### Step 5: Update Backend URL
+The script will auto-detect your IP, but you can manually update:
+```dart
+// lib/services/security_service.dart
+static const String AI_API_URL = "http://YOUR_IP:5001/scan";
+```
 
 ---
 
-## 🔮 Future Enhancements
+## 🚀 Usage
 
-- [ ] Website preview screenshots
-- [x] AI/ML risk prediction ✅ **COMPLETED**
-- [ ] More languages (Arabic, Pashto)
-- [ ] Cloud sync
-- [ ] QR code generator
-- [ ] Batch scanning
-- [ ] Export reports (PDF)
-- [ ] Browser extension
+### Quick Start (Recommended)
+```bash
+./run_full_project.sh
+```
+
+This script will:
+1. Detect your Mac's IP address
+2. Update backend URL automatically
+3. Start the AI backend server
+4. Let you choose device (Phone/Emulator)
+5. Launch the Flutter app
+
+### Manual Start
+
+#### Start Backend
+```bash
+cd backend
+python3 app.py
+```
+
+#### Start Flutter App
+```bash
+# For real phone
+flutter run -d <device-id>
+
+# For emulator
+flutter run
+```
 
 ---
 
-## 👨‍💻 Developer
+## 🔍 Security Analysis
 
-**Muhammad Adil | Muhammad Kaif**
-- Portfolio: [yourwebsite.com](https://yourwebsite.com)
-- LinkedIn: [linkedin.com/in/yourprofile](https://linkedin.com/in/yourprofile)
-- GitHub: [@yourusername](https://github.com/yourusername)
+### Risk Score Calculation
+```
+Total Risk Score = Rule-Based Score + AI Adjustment
+
+Rule-Based Checks:
+• URL Shortener: +25
+• Executable File: +40
+• Suspicious Parameters: +20
+• IP Address: +30
+• High Entropy: +15
+• No HTTPS: +20
+• Phishing Keywords: +25
+• Typosquatting: +35
+• Long Domain: +10
+• Non-standard Port: +15
+• Too Many Subdomains: +10
+• Redirects: +10
+
+AI Adjustment:
+• If AI detects malicious with >70% confidence: Force Dangerous
+• If AI detects malicious with 40-70% confidence: Escalate to Suspicious
+• If AI detects safe with >80% confidence: Add confirmation
+
+Final Status:
+• 0-39: Safe (Green)
+• 40-69: Suspicious (Yellow)
+• 70-100: Dangerous (Red)
+```
+
+### Detected Threats
+1. **Phishing**: Fake login pages, credential theft
+2. **Malware**: APK files, executables
+3. **Typosquatting**: Fake domains (paypa1.com)
+4. **URL Shorteners**: Hidden destinations
+5. **Suspicious Parameters**: Password, token in URL
+6. **IP-based URLs**: Direct IP addresses
+7. **No HTTPS**: Unencrypted connections
+8. **High Entropy**: Random domain names
+9. **Redirects**: Multiple redirections
+10. **Non-standard Ports**: Unusual port numbers
+
+---
+
+## 📁 Project Structure
+
+```
+SafeScan-QR/
+│
+├── lib/
+│   ├── main.dart                    # App entry point
+│   ├── screens/
+│   │   ├── onboarding/              # Onboarding screens
+│   │   ├── auth/                    # Login/Signup
+│   │   ├── dashboard/               # Main dashboard
+│   │   ├── scanner/                 # QR scanner
+│   │   ├── result/                  # Scan results
+│   │   └── history_screen.dart      # Scan history
+│   ├── services/
+│   │   ├── security_service.dart    # Security analysis
+│   │   ├── auth_service.dart        # Firebase auth
+│   │   └── history_service.dart     # History management
+│   ├── models/
+│   │   └── scan_result.dart         # Data models
+│   ├── providers/
+│   │   ├── theme_provider.dart      # Theme management
+│   │   ├── language_provider.dart   # Localization
+│   │   └── child_mode_provider.dart # Child mode
+│   └── constants/
+│       └── security_keywords.dart   # Security patterns
+│
+├── backend/
+│   ├── app.py                       # Flask server
+│   └── pythonanywhere_app.py        # Deployment version
+│
+├── assets/
+│   ├── models/                      # ML models
+│   └── logo.png                     # App logo
+│
+├── android/                         # Android config
+├── ios/                             # iOS config
+│
+├── run_full_project.sh              # Main launcher script
+├── pubspec.yaml                     # Flutter dependencies
+└── README.md                        # This file
+```
+
+---
+
+## 🎯 How It Works
+
+### 1. QR Code Detection
+The app uses `mobile_scanner` package to access the device camera and detect QR codes in real-time. When a QR code is detected, the content is extracted.
+
+### 2. Content Type Detection
+The security service first identifies what type of content the QR code contains:
+- URL (http/https)
+- WiFi credentials (WIFI:T:WPA;S:...)
+- Email (mailto:)
+- Phone (tel:)
+- Payment (upi://)
+- Plain text
+
+### 3. Security Analysis
+For URLs, the app performs two types of analysis:
+
+**A. Rule-Based Analysis (Local)**
+- Runs 18+ security checks
+- Detects patterns like phishing keywords, typosquatting, suspicious parameters
+- Calculates risk score (0-100)
+- Works offline
+
+**B. AI Analysis (Backend)**
+- Sends URL to Flask backend
+- AI model analyzes URL using machine learning
+- Returns prediction with confidence score
+- Requires internet connection
+
+### 4. Result Combination
+The app combines both analyses:
+- Takes the higher risk score
+- AI can override rule-based decision if confidence is high
+- Provides detailed breakdown of all detected threats
+
+### 5. User Action
+Based on the result:
+- **Safe**: User can proceed with confidence
+- **Suspicious**: User is warned to be cautious
+- **Dangerous**: User is strongly advised not to proceed
+
+---
+
+## 🔧 Configuration
+
+### Backend URL Configuration
+For **Real Phone** (same WiFi):
+```dart
+static const String AI_API_URL = "http://192.168.1.X:5001/scan";
+```
+
+For **Android Emulator**:
+```dart
+static const String AI_API_URL = "http://10.0.2.2:5001/scan";
+```
+
+For **iOS Simulator**:
+```dart
+static const String AI_API_URL = "http://localhost:5001/scan";
+```
+
+### Firebase Configuration
+Update `firebase_options.dart` with your Firebase project credentials.
+
+---
+
+## 📱 Supported Platforms
+- ✅ Android (6.0+)
+- ✅ iOS (11.0+)
+- ⚠️ Web (limited camera support)
+
+---
+
+## 🤝 Contributing
+Contributions are welcome! Please follow these steps:
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Open a Pull Request
 
 ---
 
 ## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
 ---
 
-## 🙏 Acknowledgments
+## 👨‍💻 Developer
+Built with ❤️ using Flutter and AI
 
-- Flutter team for the amazing framework
-- Open-source community
-- Security researchers
-- Beta testers
+---
+
+## 🆘 Troubleshooting
+
+### Backend Not Starting
+```bash
+# Check if port 5001 is in use
+lsof -i :5001
+
+# Kill existing process
+kill -9 <PID>
+
+# Restart backend
+cd backend && python3 app.py
+```
+
+### Phone Not Detected
+```bash
+# Check ADB connection
+adb devices
+
+# Restart ADB
+adb kill-server
+adb start-server
+```
+
+### AI Model Not Loading
+```bash
+# Install dependencies
+pip3 install transformers torch
+
+# Clear cache and retry
+rm -rf ~/.cache/huggingface
+```
 
 ---
 
 ## 📞 Support
-
-- **Email:** adilraxiq64@gmail.com | muhammadkaifnu@gmail.com
-- **Issues:** [GitHub Issues](https://github.com/yourusername/safescan-qr/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/yourusername/safescan-qr/discussions)
+For issues and questions, please open an issue on GitHub.
 
 ---
 
-<div align="center">
-
-**Made with ❤️ and Flutter**
-
-**SafeScan QR** - Protecting users, one scan at a time 🛡️
-
-[⬆ Back to Top](#-safescan-qr---professional-qr-code-security-scanner)
-
-</div>
+**Stay Safe! Scan Smart! 🛡️**
